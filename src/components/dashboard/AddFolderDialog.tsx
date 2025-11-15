@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useAuth } from '@/context/AuthContext';
+import { useFirestore, useUser } from '@/firebase';
 import { createFolder } from '@/lib/database';
 import { Button } from '@/components/ui/button';
 import {
@@ -45,7 +45,8 @@ const colorOptions = [
 ];
 
 export default function AddFolderDialog({ isOpen, onOpenChange }: AddFolderDialogProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -69,14 +70,14 @@ export default function AddFolderDialog({ isOpen, onOpenChange }: AddFolderDialo
     onOpenChange(open);
   };
 
-  const onSubmit = async (data: FormData) => {
-    if (!user) {
+  const onSubmit = (data: FormData) => {
+    if (!user || !firestore) {
       toast({ variant: 'destructive', description: 'You must be logged in.' });
       return;
     }
     setLoading(true);
     try {
-      await createFolder(user.uid, data.name, data.color);
+      createFolder(firestore, user.uid, data.name, data.color);
       toast({ description: 'Folder created successfully!' });
       handleOpenChange(false);
     } catch (error) {

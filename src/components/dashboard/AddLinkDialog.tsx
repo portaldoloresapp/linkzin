@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useAuth } from '@/context/AuthContext';
+import { useFirestore, useUser } from '@/firebase';
 import { createLink } from '@/lib/database';
 import type { Folder } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -43,7 +43,8 @@ interface AddLinkDialogProps {
 }
 
 export default function AddLinkDialog({ isOpen, onOpenChange, folders }: AddLinkDialogProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -67,14 +68,14 @@ export default function AddLinkDialog({ isOpen, onOpenChange, folders }: AddLink
     onOpenChange(open);
   };
 
-  const onSubmit = async (data: FormData) => {
-    if (!user) {
+  const onSubmit = (data: FormData) => {
+    if (!user || !firestore) {
       toast({ variant: 'destructive', description: 'You must be logged in.' });
       return;
     }
     setLoading(true);
     try {
-      await createLink(user.uid, data.title, data.url, data.folderId || '');
+      createLink(firestore, user.uid, data.title, data.url, data.folderId || null);
       toast({ description: 'Link added successfully!' });
       handleOpenChange(false);
     } catch (error) {

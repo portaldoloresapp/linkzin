@@ -1,47 +1,41 @@
-import { db } from './firebase';
-import { ref, push, set, remove, get, child, update } from 'firebase/database';
+import { collection, doc, writeBatch, getDocs, query, where, Firestore } from 'firebase/firestore';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import type { Link } from './types';
+
 
 // Folders
-export const createFolder = (userId: string, name: string, color?: string) => {
-  const foldersRef = ref(db, `users/${userId}/folders`);
-  const newFolderRef = push(foldersRef);
-  return set(newFolderRef, { name, color });
+export const createFolder = (firestore: Firestore, userId: string, name: string, color?: string) => {
+  const foldersRef = collection(firestore, `users/${userId}/folders`);
+  return addDocumentNonBlocking(foldersRef, { name, userId, color });
 };
 
-export const deleteFolder = async (userId: string, folderId: string) => {
-  // First, get all links and find those in the folder to be deleted
-  const linksRef = ref(db, `users/${userId}/links`);
-  const linksSnapshot = await get(linksRef);
-  const updates: { [key: string]: null } = {};
-  
-  if (linksSnapshot.exists()) {
-    linksSnapshot.forEach(linkSnapshot => {
-      if (linkSnapshot.val().folderId === folderId) {
-        updates[`users/${userId}/links/${linkSnapshot.key}`] = null;
-      }
-    });
-  }
-  
-  // Add the folder deletion to the updates
-  updates[`users/${userId}/folders/${folderId}`] = null;
+export const deleteFolder = async (firestore: Firestore, userId: string, folderId: string) => {
+    const batch = writeBatch(firestore);
+    
+    const folderRef = doc(firestore, `users/${userId}/folders/${folderId}`);
+    batch.delete(folderRef);
 
-  // Perform a multi-path update to delete folder and links atomically
-  return update(ref(db), updates);
+    const linksQuery = query(collection(firestore, `users/${userId}/links`), where('folderId', '==', folderId));
+    const linksSnapshot = await getDocs(linksQuery);
+    linksSnapshot.forEach(linkDoc => {
+        batch.delete(linkDoc.ref);
+    });
+
+    return batch.commit();
 };
 
 // Links
-export const createLink = (userId: string, title: string, url: string, folderId: string) => {
-  const linksRef = ref(db, `users/${userId}/links`);
-  const newLinkRef = push(linksRef);
-  return set(newLinkRef, { title, url, folderId });
+export const createLink = (firestore: Firestore, userId: string, title: string, url: string, folderId: string | null) => {
+  const linksRef = collection(firestore, `users/${userId}/links`);
+  return addDocumentNonBlocking(linksRef, { title, url, folderId, userId });
 };
 
-export const updateLink = (userId: string, linkId: string, title: string, url: string, folderId: string) => {
-  const linkRef = ref(db, `users/${userId}/links/${linkId}`);
-  return set(linkRef, { title, url, folderId });
+export const updateLink = (firestore: Firestore, userId: string, linkId: string, data: Partial<Link>) => {
+  const linkRef = doc(firestore, `users/${userId}/links/${linkId}`);
+  return updateDocumentNonBlocking(linkRef, data);
 };
 
-export const deleteLink = (userId: string, linkId: string) => {
-  const linkRef = ref(db, `users/${userId}/links/${linkId}`);
-  return remove(linkRef);
+export const deleteLink = (firestore: Firestore, userId: string, linkId: string) => {
+  const linkRef = doc(firestore, `users/${userId}/links/${linkId}`);
+  return deleteDocumentNonBlocking(linkRef);
 };

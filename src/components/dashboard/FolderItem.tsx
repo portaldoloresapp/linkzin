@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Folder, Trash2 } from 'lucide-react';
 import type { Folder as FolderType, Link as LinkType } from '@/lib/types';
-import { useAuth } from '@/context/AuthContext';
+import { useFirestore, useUser } from '@/firebase';
 import { deleteFolder } from '@/lib/database';
 import { useToast } from '@/hooks/use-toast';
 import LinkItem from './LinkItem';
@@ -32,14 +32,15 @@ interface FolderItemProps {
 }
 
 export default function FolderItem({ folder, links, allFolders, isUnfiled = false }: FolderItemProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const handleDelete = async () => {
-    if (!user || isUnfiled) return;
+    if (!user || !firestore || isUnfiled) return;
     try {
-      await deleteFolder(user.uid, folder.id);
+      await deleteFolder(firestore, user.uid, folder.id);
       toast({ description: 'Folder and its links have been deleted.' });
     } catch (error) {
       toast({ variant: 'destructive', description: 'Failed to delete folder.' });

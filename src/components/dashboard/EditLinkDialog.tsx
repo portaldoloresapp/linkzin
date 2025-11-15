@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useAuth } from '@/context/AuthContext';
+import { useFirestore, useUser } from '@/firebase';
 import { updateLink } from '@/lib/database';
 import type { Folder, Link as LinkType } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -44,7 +44,8 @@ interface EditLinkDialogProps {
 }
 
 export default function EditLinkDialog({ isOpen, onOpenChange, link, folders }: EditLinkDialogProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
@@ -80,14 +81,18 @@ export default function EditLinkDialog({ isOpen, onOpenChange, link, folders }: 
     onOpenChange(open);
   };
 
-  const onSubmit = async (data: FormData) => {
-    if (!user) {
+  const onSubmit = (data: FormData) => {
+    if (!user || !firestore) {
       toast({ variant: 'destructive', description: 'You must be logged in.' });
       return;
     }
     setLoading(true);
     try {
-      await updateLink(user.uid, link.id, data.title, data.url, data.folderId || '');
+      updateLink(firestore, user.uid, link.id, {
+        title: data.title,
+        url: data.url,
+        folderId: data.folderId || null,
+      });
       toast({ description: 'Link updated successfully!' });
       handleOpenChange(false);
     } catch (error) {
@@ -118,12 +123,12 @@ export default function EditLinkDialog({ isOpen, onOpenChange, link, folders }: 
             </div>
             <div className="space-y-2">
               <Label htmlFor="folderId-edit">Folder</Label>
-              <Select onValueChange={(value) => setValue('folderId', value)} value={folderId}>
+              <Select onValueChange={(value) => setValue('folderId', value === 'unfiled' ? '' : value)} value={folderId || 'unfiled'}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select a folder (optional)" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Unfiled</SelectItem>
+                  <SelectItem value="unfiled">Unfiled</SelectItem>
                   {folders.map((folder) => (
                     <SelectItem key={folder.id} value={folder.id}>
                       {folder.name}

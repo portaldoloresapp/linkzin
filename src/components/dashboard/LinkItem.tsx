@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Pencil, Trash2, Link as LinkIcon } from 'lucide-react';
 import type { Folder, Link as LinkType } from '@/lib/types';
-import { useAuth } from '@/context/AuthContext';
+import { useFirestore, useUser } from '@/firebase';
 import { deleteLink } from '@/lib/database';
 import { useToast } from '@/hooks/use-toast';
 import EditLinkDialog from './EditLinkDialog';
@@ -27,15 +27,16 @@ interface LinkItemProps {
 }
 
 export default function LinkItem({ link, allFolders }: LinkItemProps) {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const handleDelete = async () => {
-    if (!user) return;
+    if (!user || !firestore) return;
     try {
-      await deleteLink(user.uid, link.id);
+      await deleteLink(firestore, user.uid, link.id);
       toast({ description: 'Link deleted.' });
     } catch (error) {
       toast({ variant: 'destructive', description: 'Failed to delete link.' });

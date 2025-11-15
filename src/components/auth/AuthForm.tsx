@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   AuthError,
 } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { useAuth } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -35,6 +35,7 @@ export default function AuthForm() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('login');
   const { toast } = useToast();
+  const auth = useAuth();
 
   const {
     register,

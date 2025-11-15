@@ -1,20 +1,20 @@
 'use client';
 
 import AuthForm from '@/components/auth/AuthForm';
-import { useAuth } from '@/context/AuthContext';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Link as LinkIcon } from 'lucide-react';
 
 export default function LoginPage() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!isUserLoading && user) {
       router.push('/');
     }
-  }, [user, loading, router]);
+  }, [user, isUserLoading, router]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
