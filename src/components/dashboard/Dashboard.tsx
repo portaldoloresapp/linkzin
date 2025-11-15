@@ -1,17 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuth, useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import type { Folder, Link as LinkType } from '@/lib/types';
-import { Button } from '@/components/ui/button';
-import { Link, LogOut, Plus, Folder as FolderIcon, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import AddFolderDialog from './AddFolderDialog';
 import AddLinkDialog from './AddLinkDialog';
 import FolderItem from './FolderItem';
+import DashboardHeader from './DashboardHeader';
 
 export default function Dashboard() {
-  const auth = useAuth();
   const { user } = useUser();
   const firestore = useFirestore();
 
@@ -38,27 +37,10 @@ export default function Dashboard() {
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
-      <header className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold text-foreground font-headline">Linkzin</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => auth.signOut()}>
-            <LogOut className="h-5 w-5" />
-            <span className="sr-only">Logout</span>
-          </Button>
-        </div>
-      </header>
-
-      <div className="mb-6 flex flex-col sm:flex-row gap-4">
-        <Button onClick={() => setAddLinkOpen(true)} className="w-full sm:w-auto">
-          <Plus className="mr-2 h-4 w-4" /> Add Link
-        </Button>
-        <Button onClick={() => setAddFolderOpen(true)} variant="secondary" className="w-full sm:w-auto">
-          <FolderIcon className="mr-2 h-4 w-4" /> Add Folder
-        </Button>
-      </div>
+      <DashboardHeader 
+        onAddLink={() => setAddLinkOpen(true)}
+        onAddFolder={() => setAddFolderOpen(true)}
+      />
       
       <AddFolderDialog isOpen={isAddFolderOpen} onOpenChange={setAddFolderOpen} />
       <AddLinkDialog isOpen={isAddLinkOpen} onOpenChange={setAddLinkOpen} folders={folders || []} />

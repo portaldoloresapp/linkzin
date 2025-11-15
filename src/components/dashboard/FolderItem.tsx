@@ -60,7 +60,7 @@ export default function FolderItem({ folder, links, allFolders, isUnfiled = fals
 
   const folderColor = isUnfiled ? 'hsl(var(--muted-foreground))' : folder.color || 'hsl(var(--primary))';
 
-  const gradientStyle = folder.color ? {
+  const gradientStyle = folder.color && !isUnfiled ? {
     background: `linear-gradient(135deg, ${folder.color} 0%, hsl(var(--card)) 70%)`
   } : {};
 
@@ -69,13 +69,15 @@ export default function FolderItem({ folder, links, allFolders, isUnfiled = fals
     <>
       <Collapsible open={isContentOpen} onOpenChange={setIsContentOpen}>
         <Card 
-            className={cn("transition-all hover:shadow-lg w-full flex flex-col h-48 justify-between", isUnfiled && "bg-card/50")}
+            className={cn(
+              "transition-all hover:shadow-lg w-full flex flex-col justify-between aspect-[1.586] p-4 rounded-xl", 
+              isUnfiled && "bg-card/50 border-dashed"
+            )}
             style={gradientStyle}
         >
-          <CardHeader className="flex flex-row items-start justify-between p-4">
+          <CardHeader className="flex flex-row items-start justify-between p-0">
             <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2 text-xl font-bold">
-                 <Folder className="h-6 w-6" style={{ color: folder.color || 'hsl(var(--primary))' }} />
+              <CardTitle className="flex items-center gap-2 text-lg font-bold text-white">
                 <span>{folder.name}</span>
               </CardTitle>
             </div>
@@ -93,12 +95,12 @@ export default function FolderItem({ folder, links, allFolders, isUnfiled = fals
               </Button>
             )}
           </CardHeader>
-          <CardFooter className="p-4 flex justify-between items-center">
+          <CardFooter className="p-0 flex justify-between items-center">
             <span className="text-sm text-white/80">{links.length} {links.length === 1 ? 'link' : 'links'}</span>
             <CollapsibleTrigger asChild>
                 <Button variant="secondary" size="sm" className='bg-white/10 hover:bg-white/20 text-white'>
-                   {isContentOpen ? 'Collapse' : 'View Links'}
-                   {isContentOpen ? <ChevronUp className="ml-2 h-4 w-4" /> : <ChevronDown className="ml-2 h-4 w-4" />}
+                   {isContentOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                   <span className='sr-only'>View Links</span>
                 </Button>
             </CollapsibleTrigger>
           </CardFooter>
