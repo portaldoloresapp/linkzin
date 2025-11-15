@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useAuth, useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import type { Folder, Link as LinkType } from '@/lib/types';
-import { Accordion } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Link, LogOut, Plus, Folder as FolderIcon, Loader2 } from 'lucide-react';
 import AddFolderDialog from './AddFolderDialog';
@@ -38,7 +37,7 @@ export default function Dashboard() {
   const loading = loadingFolders || loadingLinks;
 
   return (
-    <div className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
+    <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <header className="mb-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link className="h-8 w-8 text-primary" />
@@ -76,14 +75,16 @@ export default function Dashboard() {
                 <p className="text-muted-foreground">Get started by adding your first folder or link.</p>
             </div>
           ) : (
-            <Accordion type="multiple" className="w-full space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {folders?.map((folder) => (
                 <FolderItem key={folder.id} folder={folder} links={linksByFolder(folder.id)} allFolders={folders || []} />
               ))}
               {unfiledLinks.length > 0 && (
-                <FolderItem folder={{id: 'unfiled', name: 'Unfiled Links'}} links={unfiledLinks} allFolders={folders || []} isUnfiled/>
+                 <div className="md:col-span-2 lg:col-span-3">
+                    <FolderItem folder={{id: 'unfiled', name: 'Unfiled Links'}} links={unfiledLinks} allFolders={folders || []} isUnfiled/>
+                 </div>
               )}
-            </Accordion>
+            </div>
           )}
         </main>
       )}

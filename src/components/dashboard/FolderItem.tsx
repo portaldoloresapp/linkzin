@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -17,12 +19,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Folder, Trash2 } from 'lucide-react';
+import { Folder, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Folder as FolderType, Link as LinkType } from '@/lib/types';
 import { useFirestore, useUser } from '@/firebase';
 import { deleteFolder } from '@/lib/database';
 import { useToast } from '@/hooks/use-toast';
 import LinkItem from './LinkItem';
+import { cn } from '@/lib/utils';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+
 
 interface FolderItemProps {
   folder: FolderType;
@@ -36,6 +45,7 @@ export default function FolderItem({ folder, links, allFolders, isUnfiled = fals
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isContentOpen, setIsContentOpen] = useState(false);
 
   const handleDelete = async () => {
     if (!user || !firestore || isUnfiled) return;
@@ -50,41 +60,64 @@ export default function FolderItem({ folder, links, allFolders, isUnfiled = fals
 
   const folderColor = isUnfiled ? 'hsl(var(--muted-foreground))' : folder.color || 'hsl(var(--primary))';
 
+  const gradientStyle = folder.color ? {
+    background: `linear-gradient(135deg, ${folder.color} 0%, hsl(var(--card)) 70%)`
+  } : {};
+
+
   return (
-    <div className="rounded-lg bg-card shadow-sm transition-all hover:shadow-md">
-      <AccordionItem value={folder.id} className="border-b-0">
-        <AccordionTrigger className="px-4 py-3 hover:no-underline">
-          <div className="flex items-center gap-3">
-            <Folder className="h-5 w-5" style={{ color: folderColor }} />
-            <span className="font-semibold">{folder.name}</span>
-            <span className="text-sm font-normal text-muted-foreground">({links.length})</span>
-          </div>
-        </AccordionTrigger>
-        {!isUnfiled && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute right-12 top-1.5 h-8 w-8 text-muted-foreground hover:text-destructive"
-            onClick={(e) => {
-              e.stopPropagation();
-              setDeleteDialogOpen(true);
-            }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
-        <AccordionContent className="p-4 pt-0">
-          {links.length > 0 ? (
-            <div className="space-y-3">
-              {links.map((link) => (
-                <LinkItem key={link.id} link={link} allFolders={allFolders} />
-              ))}
+    <>
+      <Collapsible open={isContentOpen} onOpenChange={setIsContentOpen}>
+        <Card 
+            className={cn("transition-all hover:shadow-lg w-full flex flex-col h-48 justify-between", isUnfiled && "bg-card/50")}
+            style={gradientStyle}
+        >
+          <CardHeader className="flex flex-row items-start justify-between p-4">
+            <div className="space-y-1">
+              <CardTitle className="flex items-center gap-2 text-xl font-bold">
+                 <Folder className="h-6 w-6" style={{ color: folder.color || 'hsl(var(--primary))' }} />
+                <span>{folder.name}</span>
+              </CardTitle>
             </div>
-          ) : (
-            <p className="text-center text-sm text-muted-foreground py-4">This folder is empty.</p>
-          )}
-        </AccordionContent>
-      </AccordionItem>
+            {!isUnfiled && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-white/70 hover:text-white hover:bg-white/10"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDeleteDialogOpen(true);
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
+          </CardHeader>
+          <CardFooter className="p-4 flex justify-between items-center">
+            <span className="text-sm text-white/80">{links.length} {links.length === 1 ? 'link' : 'links'}</span>
+            <CollapsibleTrigger asChild>
+                <Button variant="secondary" size="sm" className='bg-white/10 hover:bg-white/20 text-white'>
+                   {isContentOpen ? 'Collapse' : 'View Links'}
+                   {isContentOpen ? <ChevronUp className="ml-2 h-4 w-4" /> : <ChevronDown className="ml-2 h-4 w-4" />}
+                </Button>
+            </CollapsibleTrigger>
+          </CardFooter>
+        </Card>
+
+        <CollapsibleContent className="mt-2">
+            <Card className="bg-card/80">
+                <CardContent className="p-4 space-y-3">
+                {links.length > 0 ? (
+                    links.map((link) => (
+                    <LinkItem key={link.id} link={link} allFolders={allFolders} />
+                    ))
+                ) : (
+                    <p className="text-center text-sm text-muted-foreground py-4">This folder is empty.</p>
+                )}
+                </CardContent>
+            </Card>
+        </CollapsibleContent>
+      </Collapsible>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -102,6 +135,6 @@ export default function FolderItem({ folder, links, allFolders, isUnfiled = fals
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }
