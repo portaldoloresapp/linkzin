@@ -19,9 +19,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   name: z.string().min(1, { message: 'Folder name is required.' }),
+  color: z.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -30,6 +32,17 @@ interface AddFolderDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+const colorOptions = [
+  '#dc2626', // red-600
+  '#ea580c', // orange-600
+  '#facc15', // yellow-400
+  '#4ade80', // green-400
+  '#22d3ee', // cyan-400
+  '#3b82f6', // blue-500
+  '#a855f7', // purple-500
+  '#f472b6', // pink-400
+];
 
 export default function AddFolderDialog({ isOpen, onOpenChange }: AddFolderDialogProps) {
   const { user } = useAuth();
@@ -41,9 +54,13 @@ export default function AddFolderDialog({ isOpen, onOpenChange }: AddFolderDialo
     handleSubmit,
     formState: { errors },
     reset,
+    watch,
+    setValue,
   } = useForm<FormData>({
     resolver: zodResolver(formSchema),
   });
+
+  const selectedColor = watch('color');
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -59,7 +76,7 @@ export default function AddFolderDialog({ isOpen, onOpenChange }: AddFolderDialo
     }
     setLoading(true);
     try {
-      await createFolder(user.uid, data.name);
+      await createFolder(user.uid, data.name, data.color);
       toast({ description: 'Folder created successfully!' });
       handleOpenChange(false);
     } catch (error) {
@@ -82,6 +99,25 @@ export default function AddFolderDialog({ isOpen, onOpenChange }: AddFolderDialo
               <Label htmlFor="name">Folder Name</Label>
               <Input id="name" {...register('name')} />
               {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>Color (Optional)</Label>
+              <div className="flex flex-wrap gap-2">
+                {colorOptions.map((color) => (
+                  <button
+                    type="button"
+                    key={color}
+                    className={cn(
+                      'h-8 w-8 rounded-full border-2 transition-all',
+                      selectedColor === color
+                        ? 'border-primary ring-2 ring-ring ring-offset-2'
+                        : 'border-transparent hover:border-muted-foreground'
+                    )}
+                    style={{ backgroundColor: color }}
+                    onClick={() => setValue('color', selectedColor === color ? '' : color)}
+                  />
+                ))}
+              </div>
             </div>
           </div>
           <DialogFooter>

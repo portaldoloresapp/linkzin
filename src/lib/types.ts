@@ -1,6 +1,7 @@
 export interface Folder {
   id: string;
   name: string;
+  color?: string;
 }
 
 export interface Link {

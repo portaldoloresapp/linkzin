@@ -1,0 +1,121 @@
+/**
+ * @file Firebase Security Rules for Linkzin App
+ *
+ * Core Philosophy: This ruleset enforces a strict user-ownership model for all data. Users can only access their own profiles, folders, and links.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information, accessible only by the user themselves.
+ * - /users/{userId}/folders/{folderId}: Stores folders belonging to a specific user.
+ * - /users/{userId}/links/{linkId}: Stores links belonging to a specific user.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed to protect user privacy.
+ * - Data is structurally segregated to ensure clear ownership and prevent unauthorized access.
+ * - Read-only collections are not present in the data model.
+ *
+ * Denormalization for Authorization: User IDs are embedded within documents to avoid costly `get()` calls in security rules. The `userId` in the path and the `userId` field within the document must match the authenticated user's UID.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Secures user profiles, ensuring only the authenticated user can access their own profile.
+     * @path /users/{userId}
+     * @allow (create) - Authenticated user creates their own profile with matching userId.
+     *   request.auth.uid = "user_abc", request.resource.data.id = "user_abc", request.resource.data.email = "user_abc@example.com"
+     * @allow (get, update, delete) - Authenticated user reads, updates, or deletes their own profile.
+     *   request.auth.uid = "user_abc", resource.data.id = "user_abc"
+     * @deny (create) - Authenticated user attempts to create a profile with a mismatched userId.
+     *   request.auth.uid = "user_abc", request.resource.data.id = "user_xyz"
+     * @deny (get, update, delete) - Authenticated user attempts to access another user's profile.
+     *   request.auth.uid = "user_abc", resource.data.id = "user_xyz"
+     * @principle Enforces document ownership and relational integrity for user profiles.
+     */
+    match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Secures folders, ensuring only the owner user can manage their folders.
+     * @path /users/{userId}/folders/{folderId}
+     * @allow (create) - Authenticated user creates a folder within their own user path.
+     *   request.auth.uid = "user_abc", request.resource.data.userId = "user_abc"
+     * @allow (get, list, update, delete) - Authenticated user reads, lists, updates, or deletes a folder within their own user path.
+     *   request.auth.uid = "user_abc", resource.data.userId = "user_abc"
+     * @deny (create) - Authenticated user attempts to create a folder in another user's path.
+     *   request.auth.uid = "user_abc", request.resource.data.userId = "user_xyz"
+     * @deny (get, list, update, delete) - Authenticated user attempts to access a folder in another user's path.
+     *   request.auth.uid = "user_abc", resource.data.userId = "user_xyz"
+     * @principle Enforces document ownership and relational integrity for folders.
+     */
+    match /users/{userId}/folders/{folderId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Secures links, ensuring only the owner user can manage their links.
+     * @path /users/{userId}/links/{linkId}
+     * @allow (create) - Authenticated user creates a link within their own user path.
+     *   request.auth.uid = "user_abc", request.resource.data.userId = "user_abc"
+     * @allow (get, list, update, delete) - Authenticated user reads, lists, updates, or deletes a link within their own user path.
+     *   request.auth.uid = "user_abc", resource.data.userId = "user_abc"
+     * @deny (create) - Authenticated user attempts to create a link in another user's path.
+     *   request.auth.uid = "user_abc", request.resource.data.userId = "user_xyz"
+     * @deny (get, list, update, delete) - Authenticated user attempts to access a link in another user's path.
+     *   request.auth.uid = "user_abc", resource.data.userId = "user_xyz"
+     * @principle Enforces document ownership and relational integrity for links.
+     */
+    match /users/{userId}/links/{linkId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

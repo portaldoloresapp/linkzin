@@ -47,12 +47,14 @@ export default function FolderItem({ folder, links, allFolders, isUnfiled = fals
     setDeleteDialogOpen(false);
   };
 
+  const folderColor = isUnfiled ? 'hsl(var(--muted-foreground))' : folder.color || 'hsl(var(--primary))';
+
   return (
     <div className="rounded-lg bg-card shadow-sm transition-all hover:shadow-md">
       <AccordionItem value={folder.id} className="border-b-0">
         <AccordionTrigger className="px-4 py-3 hover:no-underline">
           <div className="flex items-center gap-3">
-            <Folder className="h-5 w-5 text-primary" />
+            <Folder className="h-5 w-5" style={{ color: folderColor }} />
             <span className="font-semibold">{folder.name}</span>
             <span className="text-sm font-normal text-muted-foreground">({links.length})</span>
           </div>

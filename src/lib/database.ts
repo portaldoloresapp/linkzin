@@ -2,10 +2,10 @@ import { db } from './firebase';
 import { ref, push, set, remove, get, child, update } from 'firebase/database';
 
 // Folders
-export const createFolder = (userId: string, name: string) => {
+export const createFolder = (userId: string, name: string, color?: string) => {
   const foldersRef = ref(db, `users/${userId}/folders`);
   const newFolderRef = push(foldersRef);
-  return set(newFolderRef, { name });
+  return set(newFolderRef, { name, color });
 };
 
 export const deleteFolder = async (userId: string, folderId: string) => {

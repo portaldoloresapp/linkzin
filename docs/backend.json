@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Linkzin application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "email"
+      ]
+    },
+    "Folder": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Folder",
+      "type": "object",
+      "description": "Represents a folder for organizing links.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Folder entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Folder)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the folder."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name"
+      ]
+    },
+    "Link": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Link",
+      "type": "object",
+      "description": "Represents a saved web link.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Link entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Link)"
+        },
+        "folderId": {
+          "type": "string",
+          "description": "Reference to Folder. (Relationship: Folder 1:N Link). Null if the link is not in a folder."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the saved link.",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the saved link."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the saved link."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "url",
+        "title"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. The 'userId' parameter enforces ownership, ensuring only the authenticated user can access their profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/folders/{folderId}",
+        "definition": {
+          "entityName": "Folder",
+          "schema": {
+            "$ref": "#/backend/entities/Folder"
+          },
+          "description": "Stores folders owned by a specific user. The 'userId' parameter in the path, combined with 'request.auth.uid' in security rules, enforces ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "folderId",
+              "description": "The unique identifier for the folder."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/links/{linkId}",
+        "definition": {
+          "entityName": "Link",
+          "schema": {
+            "$ref": "#/backend/entities/Link"
+          },
+          "description": "Stores links owned by a specific user. The 'userId' parameter in the path, combined with Firebase Authentication, secures access and enforces ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "linkId",
+              "description": "The unique identifier for the link."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, following the principles of Authorization Independence, Clarity of Intent, DBAC, and QAPs. The design leverages Structural Segregation (Homogeneous Security Posture) and Access Modeling (Standardization and Consistency).\n\n**Authorization Independence:** Authorization independence is achieved by storing roles directly in the database instead of relying on custom claims or hierarchical `get()` calls in security rules. User ownership is enforced at the path level for private data. For collaborative data, we lean on membership maps (if the application had the concept of shared entities).\n\n**QAPs:** The structure enables secure `list` operations by segregating data based on ownership. Path-based ownership ensures that listing documents in a user's collection (e.g., `/users/{userId}/folders`) only returns the folders owned by that user.  There is no mixing of data with different access needs in the same collection, which could require complex filtering in rules, violating the QAP principle.\n\n**Data Entities and Structure:**\n\n*   **Users:** User data is stored in a top-level collection `/users/{userId}`.  The `userId` in the path serves as the unique identifier and ownership marker. This structure allows direct access to user profiles and simplifies user-specific data retrieval.\n*   **Folders:** Folders are stored in a subcollection `/users/{userId}/folders/{folderId}`. This ensures that folders are owned by a specific user.  The `userId` parameter in the path, combined with the `request.auth.uid` in the security rules, enforces strict ownership.\n*   **Links:** Links are stored in a subcollection `/users/{userId}/links/{linkId}`. Similar to folders, this structure guarantees that links are owned by the authenticated user. The `userId` parameter in the path, along with Firebase Authentication, secures access and enforces ownership. The folderId is stored in the document."
+  }
+}
